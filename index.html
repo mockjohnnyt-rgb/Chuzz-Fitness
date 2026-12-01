@@ -810,9 +810,9 @@
       state.analyzingMeal = true;
       renderApp();
 
-      try {
+   try {
         const base64Data = state.pendingMealImage.split(',')[1];
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
 
         const promptText = `Analyze this meal photo and estimate its complete clinical nutrition profile accurately for the visible portion. Return strictly JSON matching the schema with: meal_name (string), calories (kcal), protein (g), carbs (g), fiber (g), total_sugars (g), added_sugars (g), total_fat (g), sat_fat (g), trans_fat (g), unsat_fat (g), sodium (mg), potassium (mg), calcium (mg), vitamin_d (mcg), and iron (mg).`;
 
