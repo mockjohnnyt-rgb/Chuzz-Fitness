@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Chuzz Fitness" />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Chuzz Fitness","short_name":"Chuzz Fitness","start_url":".","display":"standalone","background_color":"#09090b","theme_color":"#09090b"}' />
+  <title>Chuzz Fitness • Private Local-First Health Tracker</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .safe-top {
+      padding-top: max(env(safe-area-inset-top), 14px);
+    }
+    .safe-bottom {
+      padding-bottom: max(env(safe-area-inset-bottom), 14px);
+    }
+    ::-webkit-scrollbar {
+      width: 0px;
+      height: 0px;
+    }
+    .ring-progress {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-animate {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-black selection:bg-emerald-500/30">
+
+  <!-- Main Mobile App Shell -->
+  <div id="app" class="w-full max-w-md min-h-screen bg-[#09090b] border-x border-zinc-900 flex flex-col relative shadow-2xl">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-[#09090b]/90 backdrop-blur-xl border-b border-zinc-800/80 px-4 pb-3 safe-top flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <!-- Shield Bolt Icon -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-tight flex items-center gap-1.5">
+            Chuzz Fitness
+            <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">Local</span>
+          </h1>
+          <p id="header-date" class="text-xs text-zinc-400 font-medium">Today</p>
+        </div>
+      </div>
+
+      <button onclick="triggerAppleHealthSync()" title="Copy Today's Nutrients & Sync to Apple Health via Shortcuts" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 transition text-rose-400 border border-rose-500/25 text-xs font-bold">
+        <svg class="w-3.5 h-3.5 fill-rose-500 text-rose-500" viewBox="0 0 24 24">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span>Sync</span>
+      </button>
+    </header>
+
+    <!-- Toast Banner Container -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-4 pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-content" class="flex-1 overflow-y-auto px-4 pt-4 pb-28 space-y-4">
+      <!-- Dynamic tab views rendered here -->
+    </main>
+
+    <!-- Bottom Tab Navigation Bar (Dashboard, Lift, Meals, Body, Vault) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-[#111115]/95 backdrop-blur-xl border-t border-zinc-800/90 px-2 pt-2 safe-bottom">
+      <div class="grid grid-cols-5 gap-1">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-emerald-400 bg-emerald-500/10">
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>
+          </svg>
+          <span class="text-[10px] font-semibold">Dashboard</span>
+        </button>
+
+        <button onclick="switchTab('lift')" data-tab="lift" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-zinc-500 hover:text-zinc-300">
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M3 10v4"/><path d="M21 10v4"/><path d="M6.5 5v14"/><path d="M17.5 5v14"/>
+          </svg>
+          <span class="text-[10px] font-semibold">Lift</span>
+        </button>
+
+        <button onclick="switchTab('meals')" data-tab="meals" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-zinc-500 hover:text-zinc-300">
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+          </svg>
+          <span class="text-[10px] font-semibold">Meals</span>
+        </button>
+
+        <button onclick="switchTab('body')" data-tab="body" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-zinc-500 hover:text-zinc-300">
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 16v-3a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v3"/><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 7v4"/>
+          </svg>
+          <span class="text-[10px] font-semibold">Body</span>
+        </button>
+
+        <button onclick="switchTab('vault')" data-tab="vault" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-zinc-500 hover:text-zinc-300">
+          <svg class="w-5 h-5 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span class="text-[10px] font-semibold">Vault</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    // =========================================================================
+    // 1. LOCAL-FIRST INDEXEDDB STORAGE ('ChuzzFitnessDB')
+    // =========================================================================
+    const DB_NAME = 'ChuzzFitnessDB';
+    const DB_VERSION = 1;
+    let db = null;
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          const stores = ['workouts', 'meals', 'water', 'body', 'customExercises'];
+          stores.forEach((storeName) => {
+            if (!database.objectStoreNames.contains(storeName)) {
+              database.createObjectStore(storeName, { keyPath: 'id' });
+            }
+          });
+        };
+        request.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        request.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve([]);
+        const tx = db.transaction(storeName, 'readonly');
+        const store = tx.objectStore(storeName);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(storeName, item) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('DB not open'));
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const req = store.put(item);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(storeName, id) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('DB not open'));
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbClearStore(storeName) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('DB not open'));
+        const tx = db.transaction(storeName, 'readwrite');
+        const store = tx.objectStore(storeName);
+        const req = store.clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    // =========================================================================
+    // 2. STATE & SETTINGS MANAGEMENT
+    // =========================================================================
+    const DEFAULT_SETTINGS = {
+      caloriesGoal: 2200,
+      proteinGoal: 165,
+      carbsGoal: 220,
+      fatGoal: 70,
+      waterGoalOz: 100,
+      targetWeightLbs: 175
+    };
+
+    const state = {
+      activeTab: 'dashboard',
+      settings: { ...DEFAULT_SETTINGS },
+      geminiApiKey: '',
+      workouts: [],
+      meals: [],
+      water: [],
+      body: [],
+      customExercises: [],
+      // Lift UI State
+      activeWorkout: null,
+      liftMuscleFilter: 'All',
+      restTimerSeconds: 0,
+      restTimerInterval: null,
+      // Meals UI State
+      pendingMealImage: null,
+      pendingMealDraft: null,
+      analyzingMeal: false,
+      expandedMealIds: {},
+      // Body UI State
+      pendingBodyPhoto: null,
+      comparePhotoA: null,
+      comparePhotoB: null,
+      // Vault UI State
+      confirmWipe: false
+    };
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem('chuzz_settings');
+        if (raw) {
+          state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+        }
+        state.geminiApiKey = localStorage.getItem('chuzz_gemini_key') || '';
+      } catch (err) {
+        console.warn('Settings load error:', err);
+      }
+    }
+
+    function saveSettings() {
+      localStorage.setItem('chuzz_settings', JSON.stringify(state.settings));
+    }
+
+    function saveGeminiKey(val) {
+      state.geminiApiKey = (val || '').trim();
+      localStorage.setItem('chuzz_gemini_key', state.geminiApiKey);
+      showToast('Gemini API key saved locally');
+      renderApp();
+    }
+
+    async function refreshAllData() {
+      state.workouts = (await dbGetAll('workouts')).sort((a, b) => b.timestamp - a.timestamp);
+      state.meals = (await dbGetAll('meals')).sort((a, b) => b.timestamp - a.timestamp);
+      state.water = (await dbGetAll('water')).sort((a, b) => b.timestamp - a.timestamp);
+      state.body = (await dbGetAll('body')).sort((a, b) => b.timestamp - a.timestamp);
+      state.customExercises = (await dbGetAll('customExercises')).sort((a, b) => b.timestamp - a.timestamp);
+    }
+
+    // =========================================================================
+    // 3. UTILITIES (DATE, TOAST, CLIPBOARD, IMAGE COMPRESSION)
+    // =========================================================================
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDisplayDate(ts) {
+      return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    function uid() {
+      return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colorStyle =
+        type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+          : type === 'info'
+          ? 'bg-zinc-900/95 border-sky-500/40 text-sky-200'
+          : 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200';
+      el.className = `px-3.5 py-2.5 rounded-2xl border backdrop-blur-xl shadow-xl text-xs font-semibold text-center transition-all duration-300 ${colorStyle}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function compressImageFile(file, maxDim = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // 4. DAILY SUMMARY & APPLE HEALTH SHORTCUT SYNC
+    // =========================================================================
+    function getTodaySummary() {
+      const todayKey = getTodayKey();
+      const todayMeals = state.meals.filter((m) => m.dateKey === todayKey);
+      const todayWater = state.water.filter((w) => w.dateKey === todayKey);
+      const todayWorkouts = state.workouts.filter((w) => w.dateKey === todayKey);
+      const latestWeight = state.body[0]?.weight || 0;
+
+      const totals = {
+        calories: 0,
+        protein: 0,
+        carbs: 0,
+        fiber: 0,
+        total_sugars: 0,
+        added_sugars: 0,
+        total_fat: 0,
+        sat_fat: 0,
+        trans_fat: 0,
+        unsat_fat: 0,
+        sodium: 0,
+        potassium: 0,
+        calcium: 0,
+        vitamin_d: 0,
+        iron: 0,
+        water_oz: 0,
+        weight_lbs: Number(latestWeight) || 0,
+        workout_min: 0
+      };
+
+      todayMeals.forEach((m) => {
+        totals.calories += Number(m.calories) || 0;
+        totals.protein += Number(m.protein) || 0;
+        totals.carbs += Number(m.carbs) || 0;
+        totals.fiber += Number(m.fiber) || 0;
+        totals.total_sugars += Number(m.total_sugars) || 0;
+        totals.added_sugars += Number(m.added_sugars) || 0;
+        totals.total_fat += Number(m.total_fat) || 0;
+        totals.sat_fat += Number(m.sat_fat) || 0;
+        totals.trans_fat += Number(m.trans_fat) || 0;
+        totals.unsat_fat += Number(m.unsat_fat) || 0;
+        totals.sodium += Number(m.sodium) || 0;
+        totals.potassium += Number(m.potassium) || 0;
+        totals.calcium += Number(m.calcium) || 0;
+        totals.vitamin_d += Number(m.vitamin_d) || 0;
+        totals.iron += Number(m.iron) || 0;
+      });
+
+      todayWater.forEach((w) => {
+        totals.water_oz += Number(w.oz) || 0;
+      });
+
+      todayWorkouts.forEach((wo) => {
+        totals.workout_min += Number(wo.durationMin) || 0;
+      });
+
+      Object.keys(totals).forEach((k) => {
+        totals[k] = Math.round(totals[k] * 10) / 10;
+      });
+
+      return totals;
+    }
+
+    function triggerAppleHealthSync() {
+      const summary = getTodaySummary();
+      const jsonPacket = JSON.stringify(summary);
+      copyTextToClipboard(jsonPacket);
+      showToast('Copied today\'s summary! Launching SyncChuzzFitness...', 'info');
+      setTimeout(() => {
+        window.location.href = 'shortcuts://run-shortcut?name=SyncChuzzFitness';
+      }, 300);
+    }
+
+    // =========================================================================
+    // 5. WATER LOGGING
+    // =========================================================================
+    async function logWater(oz) {
+      const amount = Number(oz);
+      if (!amount || amount <= 0) return;
+      await dbPut('water', {
+        id: uid(),
+        dateKey: getTodayKey(),
+        timestamp: Date.now(),
+        oz: amount
+      });
+      await refreshAllData();
+      showToast(`+${amount} oz water logged`);
+      renderApp();
+    }
+
+    async function undoLastWater() {
+      const todayWater = state.water.filter((w) => w.dateKey === getTodayKey());
+      if (todayWater.length === 0) return;
+      await dbDelete('water', todayWater[0].id);
+      await refreshAllData();
+      showToast('Removed last water entry');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 6. LIFT TAB: TEMPLATES, CUSTOM EXERCISE BUILDER & WORKOUT LOGGER
+    // =========================================================================
+    const BUILT_IN_EXERCISES = [
+      // Abs & Core
+      { name: 'Hanging Leg Raises', muscle: 'Abs / Core', trackingType: 'Bodyweight Reps', defaultWeight: 0, defaultReps: 12 },
+      { name: 'Cable Crunches', muscle: 'Abs / Core', trackingType: 'Weight & Reps', defaultWeight: 60, defaultReps: 15 },
+      { name: 'Ab Wheel Rollouts', muscle: 'Abs / Core', trackingType: 'Bodyweight Reps', defaultWeight: 0, defaultReps: 10 },
+      { name: 'Planks', muscle: 'Abs / Core', trackingType: 'Timed / Seconds', defaultWeight: 0, defaultReps: 60 },
+      { name: 'Russian Twists', muscle: 'Abs / Core', trackingType: 'Weight & Reps', defaultWeight: 20, defaultReps: 20 },
+      // Chest
+      { name: 'Barbell Bench Press', muscle: 'Chest', trackingType: 'Weight & Reps', defaultWeight: 135, defaultReps: 8 },
+      { name: 'Incline Dumbbell Press', muscle: 'Chest', trackingType: 'Weight & Reps', defaultWeight: 50, defaultReps: 10 },
+      // Back
+      { name: 'Lat Pulldown', muscle: 'Back', trackingType: 'Weight & Reps', defaultWeight: 120, defaultReps: 10 },
+      { name: 'Seated Cable Row', muscle: 'Back', trackingType: 'Weight & Reps', defaultWeight: 110, defaultReps: 10 },
+      // Legs
+      { name: 'Barbell Back Squat', muscle: 'Legs', trackingType: 'Weight & Reps', defaultWeight: 185, defaultReps: 8 },
+      { name: 'Romanian Deadlift', muscle: 'Legs', trackingType: 'Weight & Reps', defaultWeight: 155, defaultReps: 10 },
+      // Shoulders & Arms
+      { name: 'Overhead Shoulder Press', muscle: 'Shoulders', trackingType: 'Weight & Reps', defaultWeight: 85, defaultReps: 10 },
+      { name: 'Dumbbell Bicep Curls', muscle: 'Arms', trackingType: 'Weight & Reps', defaultWeight: 30, defaultReps: 12 },
+      { name: 'Cable Tricep Pushdowns', muscle: 'Arms', trackingType: 'Weight & Reps', defaultWeight: 45, defaultReps: 12 },
+      // Cardio
+      { name: 'Incline Treadmill Walk', muscle: 'Cardio', trackingType: 'Timed / Seconds', defaultWeight: 0, defaultReps: 1800 }
+    ];
+
+    const WORKOUT_TEMPLATES = {
+      'Push': [
+        { name: 'Barbell Bench Press', muscle: 'Chest', trackingType: 'Weight & Reps', sets: [{ weight: 135, reps: 8, done: false }, { weight: 135, reps: 8, done: false }, { weight: 135, reps: 8, done: false }] },
+        { name: 'Incline Dumbbell Press', muscle: 'Chest', trackingType: 'Weight & Reps', sets: [{ weight: 50, reps: 10, done: false }, { weight: 50, reps: 10, done: false }] },
+        { name: 'Overhead Shoulder Press', muscle: 'Shoulders', trackingType: 'Weight & Reps', sets: [{ weight: 85, reps: 10, done: false }, { weight: 85, reps: 10, done: false }] },
+        { name: 'Cable Tricep Pushdowns', muscle: 'Arms', trackingType: 'Weight & Reps', sets: [{ weight: 45, reps: 12, done: false }, { weight: 45, reps: 12, done: false }] }
+      ],
+      'Pull': [
+        { name: 'Lat Pulldown', muscle: 'Back', trackingType: 'Weight & Reps', sets: [{ weight: 120, reps: 10, done: false }, { weight: 120, reps: 10, done: false }, { weight: 120, reps: 10, done: false }] },
+        { name: 'Seated Cable Row', muscle: 'Back', trackingType: 'Weight & Reps', sets: [{ weight: 110, reps: 10, done: false }, { weight: 110, reps: 10, done: false }] },
+        { name: 'Dumbbell Bicep Curls', muscle: 'Arms', trackingType: 'Weight & Reps', sets: [{ weight: 30, reps: 12, done: false }, { weight: 30, reps: 12, done: false }] }
+      ],
+      'Legs': [
+        { name: 'Barbell Back Squat', muscle: 'Legs', trackingType: 'Weight & Reps', sets: [{ weight: 185, reps: 8, done: false }, { weight: 185, reps: 8, done: false }, { weight: 185, reps: 8, done: false }] },
+        { name: 'Romanian Deadlift', muscle: 'Legs', trackingType: 'Weight & Reps', sets: [{ weight: 155, reps: 10, done: false }, { weight: 155, reps: 10, done: false }] }
+      ],
+      'Abs & Core': [
+        { name: 'Hanging Leg Raises', muscle: 'Abs / Core', trackingType: 'Bodyweight Reps', sets: [{ weight: 0, reps: 12, done: false }, { weight: 0, reps: 12, done: false }, { weight: 0, reps: 12, done: false }] },
+        { name: 'Cable Crunches', muscle: 'Abs / Core', trackingType: 'Weight & Reps', sets: [{ weight: 60, reps: 15, done: false }, { weight: 60, reps: 15, done: false }, { weight: 60, reps: 15, done: false }] },
+        { name: 'Ab Wheel Rollouts', muscle: 'Abs / Core', trackingType: 'Bodyweight Reps', sets: [{ weight: 0, reps: 10, done: false }, { weight: 0, reps: 10, done: false }] },
+        { name: 'Planks', muscle: 'Abs / Core', trackingType: 'Timed / Seconds', sets: [{ weight: 0, reps: 60, done: false }, { weight: 0, reps: 60, done: false }] }
+      ],
+      'Custom Workout': []
+    };
+
+    function startWorkoutSession(templateName) {
+      const cloned = JSON.parse(JSON.stringify(WORKOUT_TEMPLATES[templateName] || []));
+      state.activeWorkout = {
+        name: templateName,
+        startTime: Date.now(),
+        exercises: cloned
+      };
+      renderApp();
+    }
+
+    async function saveCustomExercise(addToWorkoutNow = false) {
+      const nameEl = document.getElementById('custom-ex-name');
+      const muscleEl = document.getElementById('custom-ex-muscle');
+      const trackingEl = document.getElementById('custom-ex-tracking');
+      const weightEl = document.getElementById('custom-ex-weight');
+      const repsEl = document.getElementById('custom-ex-reps');
+
+      const name = (nameEl?.value || '').trim();
+      if (!name) {
+        showToast('Please enter an exercise name', 'error');
+        return;
+      }
+
+      const muscle = muscleEl?.value || 'Custom';
+      const trackingType = trackingEl?.value || 'Weight & Reps';
+      const defaultWeight = trackingType === 'Weight & Reps' ? (Number(weightEl?.value) || 0) : 0;
+      const defaultReps = Number(repsEl?.value) || (trackingType === 'Timed / Seconds' ? 60 : 12);
+
+      const newEx = {
+        id: uid(),
+        timestamp: Date.now(),
+        name,
+        muscle,
+        trackingType,
+        defaultWeight,
+        defaultReps
+      };
+
+      await dbPut('customExercises', newEx);
+      await refreshAllData();
+      showToast(`Saved "${name}" to ${muscle}`);
+
+      if (addToWorkoutNow) {
+        addLibraryExerciseToWorkout(newEx.name, newEx.muscle, newEx.trackingType, newEx.defaultWeight, newEx.defaultReps);
+      } else {
+        renderApp();
+      }
+    }
+
+    async function deleteCustomExercise(id) {
+      await dbDelete('customExercises', id);
+      await refreshAllData();
+      showToast('Custom exercise deleted');
+      renderApp();
+    }
+
+    function addLibraryExerciseToWorkout(name, muscle, trackingType, defaultWeight, defaultReps) {
+      if (!state.activeWorkout) {
+        state.activeWorkout = {
+          name: `${muscle} Session`,
+          startTime: Date.now(),
+          exercises: []
+        };
+      }
+      state.activeWorkout.exercises.push({
+        name,
+        muscle,
+        trackingType,
+        sets: [{ weight: Number(defaultWeight) || 0, reps: Number(defaultReps) || 10, done: false }]
+      });
+      showToast(`Added ${name}`);
+      renderApp();
+    }
+
+    function quickAddExerciseToActive() {
+      const name = (document.getElementById('quick-ex-name')?.value || '').trim();
+      const muscle = document.getElementById('quick-ex-muscle')?.value || 'Custom';
+      const trackingType = document.getElementById('quick-ex-tracking')?.value || 'Weight & Reps';
+      if (!name) {
+        showToast('Enter an exercise name', 'error');
+        return;
+      }
+      state.activeWorkout.exercises.push({
+        name,
+        muscle,
+        trackingType,
+        sets: [{
+          weight: trackingType === 'Weight & Reps' ? 45 : 0,
+          reps: trackingType === 'Timed / Seconds' ? 60 : 10,
+          done: false
+        }]
+      });
+      renderApp();
+    }
+
+    function addSetToExercise(exIdx) {
+      const ex = state.activeWorkout.exercises[exIdx];
+      const prev = ex.sets[ex.sets.length - 1] || { weight: 0, reps: 10 };
+      ex.sets.push({ weight: prev.weight, reps: prev.reps, done: false });
+      renderApp();
+    }
+
+    function updateSetVal(exIdx, setIdx, field, val) {
+      state.activeWorkout.exercises[exIdx].sets[setIdx][field] = Number(val) || 0;
+    }
+
+    function toggleSetComplete(exIdx, setIdx) {
+      const s = state.activeWorkout.exercises[exIdx].sets[setIdx];
+      s.done = !s.done;
+      if (s.done) startRestTimer(90);
+      renderApp();
+    }
+
+    function removeActiveExercise(exIdx) {
+      state.activeWorkout.exercises.splice(exIdx, 1);
+      renderApp();
+    }
+
+    function startRestTimer(seconds) {
+      if (state.restTimerInterval) clearInterval(state.restTimerInterval);
+      state.restTimerSeconds = seconds;
+      state.restTimerInterval = setInterval(() => {
+        state.restTimerSeconds--;
+        if (state.restTimerSeconds <= 0) {
+          clearInterval(state.restTimerInterval);
+          state.restTimerInterval = null;
+          showToast('Rest timer complete! Ready for next set.');
+        }
+        const badge = document.getElementById('rest-timer-badge');
+        if (badge) {
+          badge.textContent = formatClock(Math.max(0, state.restTimerSeconds));
+        } else if (state.restTimerSeconds <= 0) {
+          renderApp();
+        }
+      }, 1000);
+      renderApp();
+    }
+
+    function stopRestTimer() {
+      if (state.restTimerInterval) clearInterval(state.restTimerInterval);
+      state.restTimerInterval = null;
+      state.restTimerSeconds = 0;
+      renderApp();
+    }
+
+    function formatClock(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    async function finishWorkoutSession() {
+      if (!state.activeWorkout) return;
+      const manualMin = parseInt(document.getElementById('active-workout-min')?.value, 10);
+      const autoMin = Math.max(1, Math.round((Date.now() - state.activeWorkout.startTime) / 60000));
+      const durationMin = manualMin > 0 ? manualMin : autoMin;
+
+      let totalVolume = 0;
+      let completedSets = 0;
+      state.activeWorkout.exercises.forEach((ex) => {
+        ex.sets.forEach((s) => {
+          if (s.done) {
+            completedSets++;
+            totalVolume += (Number(s.weight) || 0) * (Number(s.reps) || 0);
+          }
+        });
+      });
+
+      await dbPut('workouts', {
+        id: uid(),
+        dateKey: getTodayKey(),
+        timestamp: Date.now(),
+        name: state.activeWorkout.name || 'Workout',
+        durationMin,
+        totalVolume,
+        completedSets,
+        exercises: state.activeWorkout.exercises
+      });
+
+      stopRestTimer();
+      state.activeWorkout = null;
+      await refreshAllData();
+      showToast(`Workout saved! (${completedSets} sets • ${totalVolume.toLocaleString()} lbs)`);
+      renderApp();
+    }
+
+    async function deleteWorkout(id) {
+      await dbDelete('workouts', id);
+      await refreshAllData();
+      showToast('Workout removed');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 7. MEALS TAB: GEMINI 2.5 FLASH CAMERA SCANNER + 15 CLINICAL NUTRIENTS
+    // =========================================================================
+    const NUTRIENT_FIELDS = [
+      { key: 'calories', label: 'Calories', unit: 'kcal', group: 'Core' },
+      { key: 'protein', label: 'Protein', unit: 'g', group: 'Core' },
+      { key: 'carbs', label: 'Carbs', unit: 'g', group: 'Core' },
+      { key: 'fiber', label: 'Fiber', unit: 'g', group: 'Core' },
+      { key: 'total_sugars', label: 'Total Sugars', unit: 'g', group: 'Sugars & Fats' },
+      { key: 'added_sugars', label: 'Added Sugars', unit: 'g', group: 'Sugars & Fats' },
+      { key: 'total_fat', label: 'Total Fat', unit: 'g', group: 'Sugars & Fats' },
+      { key: 'sat_fat', label: 'Saturated Fat', unit: 'g', group: 'Sugars & Fats' },
+      { key: 'trans_fat', label: 'Trans Fat', unit: 'g', group: 'Sugars & Fats' },
+      { key: 'unsat_fat', label: 'Unsaturated Fat', unit: 'g', group: 'Sugars & Fats' },
+      { key: 'sodium', label: 'Sodium', unit: 'mg', group: 'Clinical Micros' },
+      { key: 'potassium', label: 'Potassium', unit: 'mg', group: 'Clinical Micros' },
+      { key: 'calcium', label: 'Calcium', unit: 'mg', group: 'Clinical Micros' },
+      { key: 'vitamin_d', label: 'Vitamin D', unit: 'mcg', group: 'Clinical Micros' },
+      { key: 'iron', label: 'Iron', unit: 'mg', group: 'Clinical Micros' }
+    ];
+
+    function createBlankMealDraft() {
+      const draft = { meal_name: '' };
+      NUTRIENT_FIELDS.forEach((f) => {
+        draft[f.key] = 0;
+      });
+      return draft;
+    }
+
+    async function handleMealPhotoChange(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        showToast('Compressing meal photo locally...', 'info');
+        state.pendingMealImage = await compressImageFile(file, 850, 0.78);
+        renderApp();
+      } catch (err) {
+        showToast('Could not read selected image', 'error');
+      }
+    }
+
+    function openManualMealForm() {
+      state.pendingMealDraft = createBlankMealDraft();
+      renderApp();
+    }
+
+    function loadSampleMealScan() {
+      state.pendingMealDraft = {
+        meal_name: 'Wild Salmon, Quinoa & Avocado Bowl',
+        calories: 640,
+        protein: 44,
+        carbs: 46,
+        fiber: 9.5,
+        total_sugars: 4.2,
+        added_sugars: 0,
+        total_fat: 30,
+        sat_fat: 4.8,
+        trans_fat: 0,
+        unsat_fat: 23.5,
+        sodium: 480,
+        potassium: 1120,
+        calcium: 85,
+        vitamin_d: 14.2,
+        iron: 3.4
+      };
+      showToast('Loaded sample clinical nutrient scan');
+      renderApp();
+    }
+
+    async function analyzeMealWithGemini() {
+      if (!state.pendingMealImage) {
+        showToast('Take or select a meal photo first', 'error');
+        return;
+      }
+      if (!state.geminiApiKey) {
+        showToast('Add your free Gemini API key in the Vault tab first', 'error');
+        return;
+      }
+
+      state.analyzingMeal = true;
+      renderApp();
+
+      try {
+        const base64Data = state.pendingMealImage.split(',')[1];
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+
+        const promptText = `Analyze this meal photo and estimate its complete clinical nutrition profile accurately for the visible portion. Return strictly JSON matching the schema with: meal_name (string), calories (kcal), protein (g), carbs (g), fiber (g), total_sugars (g), added_sugars (g), total_fat (g), sat_fat (g), trans_fat (g), unsat_fat (g), sodium (mg), potassium (mg), calcium (mg), vitamin_d (mcg), and iron (mg).`;
+
+        const payload = {
+          contents: [
+            {
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+              ]
+            }
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                meal_name: { type: 'STRING' },
+                calories: { type: 'NUMBER' },
+                protein: { type: 'NUMBER' },
+                carbs: { type: 'NUMBER' },
+                fiber: { type: 'NUMBER' },
+                total_sugars: { type: 'NUMBER' },
+                added_sugars: { type: 'NUMBER' },
+                total_fat: { type: 'NUMBER' },
+                sat_fat: { type: 'NUMBER' },
+                trans_fat: { type: 'NUMBER' },
+                unsat_fat: { type: 'NUMBER' },
+                sodium: { type: 'NUMBER' },
+                potassium: { type: 'NUMBER' },
+                calcium: { type: 'NUMBER' },
+                vitamin_d: { type: 'NUMBER' },
+                iron: { type: 'NUMBER' }
+              },
+              required: [
+                'meal_name', 'calories', 'protein', 'carbs', 'fiber',
+                'total_sugars', 'added_sugars', 'total_fat', 'sat_fat',
+                'trans_fat', 'unsat_fat', 'sodium', 'potassium',
+                'calcium', 'vitamin_d', 'iron'
+              ]
+            }
+          }
+        };
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          const errBody = await response.text();
+          throw new Error(`API ${response.status}: ${errBody.slice(0, 120)}`);
+        }
+
+        const data = await response.json();
+        const rawJsonText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawJsonText) throw new Error('Empty response from Gemini');
+
+        const parsed = JSON.parse(rawJsonText);
+        const draft = { meal_name: parsed.meal_name || 'Scanned Meal' };
+        NUTRIENT_FIELDS.forEach((f) => {
+          draft[f.key] = Math.round((Number(parsed[f.key]) || 0) * 10) / 10;
+        });
+
+        state.pendingMealDraft = draft;
+        showToast('Meal scanned! Review nutrients below and save.');
+      } catch (err) {
+        console.error(err);
+        showToast('Scan failed — check API key in Vault or enter manually', 'error');
+      } finally {
+        state.analyzingMeal = false;
+        renderApp();
+      }
+    }
+
+    async function saveMealEntry() {
+      const mealName = (document.getElementById('meal-draft-name')?.value || '').trim() || 'Logged Meal';
+      const record = {
+        id: uid(),
+        dateKey: getTodayKey(),
+        timestamp: Date.now(),
+        meal_name: mealName,
+        photo: state.pendingMealImage || null
+      };
+
+      NUTRIENT_FIELDS.forEach((f) => {
+        const inputEl = document.getElementById(`meal-draft-${f.key}`);
+        record[f.key] = Math.round((Number(inputEl?.value) || 0) * 10) / 10;
+      });
+
+      await dbPut('meals', record);
+      state.pendingMealDraft = null;
+      state.pendingMealImage = null;
+      await refreshAllData();
+      showToast(`Saved "${mealName}" (${record.calories} kcal)`);
+      renderApp();
+    }
+
+    function toggleMealBreakdown(id) {
+      state.expandedMealIds[id] = !state.expandedMealIds[id];
+      renderApp();
+    }
+
+    async function deleteMeal(id) {
+      await dbDelete('meals', id);
+      await refreshAllData();
+      showToast('Meal deleted');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 8. BODY TAB: WEIGHT LOGGING, TREND CHART & PRIVATE PROGRESS PHOTO VAULT
+    // =========================================================================
+    async function handleBodyPhotoChange(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        showToast('Compressing progress photo on-device...', 'info');
+        state.pendingBodyPhoto = await compressImageFile(file, 960, 0.8);
+        renderApp();
+      } catch (err) {
+        showToast('Could not read photo', 'error');
+      }
+    }
+
+    async function saveBodyEntry() {
+      const weight = parseFloat(document.getElementById('body-weight-val')?.value);
+      const angle = document.getElementById('body-angle-val')?.value || 'Front';
+      const note = (document.getElementById('body-note-val')?.value || '').trim();
+
+      if (!weight || isNaN(weight) || weight <= 0) {
+        showToast('Enter a valid weight in lbs', 'error');
+        return;
+      }
+
+      await dbPut('body', {
+        id: uid(),
+        dateKey: getTodayKey(),
+        timestamp: Date.now(),
+        weight: Math.round(weight * 10) / 10,
+        angle,
+        note,
+        photo: state.pendingBodyPhoto || null
+      });
+
+      state.pendingBodyPhoto = null;
+      await refreshAllData();
+
+      const withPhotos = state.body.filter((b) => b.photo);
+      if (withPhotos.length >= 2) {
+        state.comparePhotoA = withPhotos[withPhotos.length - 1].id;
+        state.comparePhotoB = withPhotos[0].id;
+      }
+
+      showToast(`Logged ${weight} lbs`);
+      renderApp();
+    }
+
+    async function deleteBodyEntry(id) {
+      await dbDelete('body', id);
+      await refreshAllData();
+      showToast('Weigh-in deleted');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 9. VAULT TAB: JSON BACKUP EXPORT / IMPORT & WIPE
+    // =========================================================================
+    function exportJsonBackup() {
+      const backup = {
+        app: 'Chuzz Fitness',
+        exportedAt: new Date().toISOString(),
+        settings: state.settings,
+        workouts: state.workouts,
+        meals: state.meals,
+        water: state.water,
+        body: state.body,
+        customExercises: state.customExercises
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chuzz-fitness-backup-${getTodayKey()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded Chuzz Fitness backup JSON');
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.app !== 'Chuzz Fitness') {
+            throw new Error('Not a valid Chuzz Fitness backup');
+          }
+          if (parsed.settings) {
+            state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+            saveSettings();
+          }
+          const stores = ['workouts', 'meals', 'water', 'body', 'customExercises'];
+          for (const s of stores) {
+            if (Array.isArray(parsed[s])) {
+              for (const row of parsed[s]) {
+                await dbPut(s, row);
+              }
+            }
+          }
+          await refreshAllData();
+          showToast('Backup restored to on-device vault!');
+          renderApp();
+        } catch (err) {
+          showToast('Invalid backup file', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function wipeAllLocalData() {
+      const stores = ['workouts', 'meals', 'water', 'body', 'customExercises'];
+      for (const s of stores) {
+        await dbClearStore(s);
+      }
+      localStorage.removeItem('chuzz_settings');
+      localStorage.removeItem('chuzz_gemini_key');
+      state.settings = { ...DEFAULT_SETTINGS };
+      state.geminiApiKey = '';
+      state.confirmWipe = false;
+      await refreshAllData();
+      showToast('All local data erased');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 10. UI RENDERING ENGINE
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.getAttribute('data-tab') === tabName;
+        btn.className = `nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition ${
+          active ? 'text-emerald-400 bg-emerald-500/10' : 'text-zinc-500 hover:text-zinc-300'
+        }`;
+      });
+      renderApp();
+    }
+
+    function renderProgressBar(label, current, goal, unit, barColor) {
+      const pct = Math.min(100, Math.round((current / Math.max(1, goal)) * 100));
+      return `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="font-semibold text-zinc-300">${label}</span>
+            <span class="text-zinc-400"><strong class="text-white">${current}${unit}</strong> / ${goal}${unit} (${pct}%)</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-zinc-800/90 overflow-hidden">
+            <div class="h-full rounded-full ${barColor} transition-all duration-500" style="width: ${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 1: DASHBOARD ---
+    function renderDashboardView() {
+      const sum = getTodaySummary();
+      const latestWeight = state.body[0]?.weight;
+      const todayWorkouts = state.workouts.filter((w) => w.dateKey === getTodayKey());
+
+      return `
+        <div class="space-y-4 tab-animate">
+          <!-- Daily Calorie & Macro Progress Bars -->
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3 shadow-lg">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-extrabold text-white">Daily Calorie & Macro Targets</h2>
+                <p class="text-[11px] text-zinc-400">Stored strictly on-device in IndexedDB</p>
+              </div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200">
+                Weight: <strong class="text-emerald-400">${latestWeight ? latestWeight + ' lbs' : '--'}</strong>
+              </span>
+            </div>
+
+            <div class="space-y-2.5 pt-1">
+              ${renderProgressBar('Calories', sum.calories, state.settings.caloriesGoal, ' kcal', 'bg-emerald-500')}
+              ${renderProgressBar('Protein', sum.protein, state.settings.proteinGoal, 'g', 'bg-sky-400')}
+              ${renderProgressBar('Carbohydrates', sum.carbs, state.settings.carbsGoal, 'g', 'bg-amber-400')}
+              ${renderProgressBar('Total Fat', sum.total_fat, state.settings.fatGoal, 'g', 'bg-rose-400')}
+            </div>
+          </div>
+
+          <!-- Daily Clinical Micronutrients & Quality Summary -->
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Daily Clinical Micronutrients</h3>
+              <p class="text-[11px] text-zinc-400">Fiber, sugars, lipid profile & priority electrolytes</p>
+            </div>
+
+            <!-- Fiber & Sugar Breakdown -->
+            <div class="grid grid-cols-3 gap-2 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5 text-center">
+              <div>
+                <div class="text-[10px] text-zinc-400">Fiber</div>
+                <div class="text-xs font-extrabold text-emerald-400 mt-0.5">${sum.fiber}g</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-zinc-400">Total Sugars</div>
+                <div class="text-xs font-extrabold text-white mt-0.5">${sum.total_sugars}g</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-zinc-400">Added Sugars</div>
+                <div class="text-xs font-extrabold text-amber-300 mt-0.5">${sum.added_sugars}g</div>
+              </div>
+            </div>
+
+            <!-- Fat Quality Split -->
+            <div class="grid grid-cols-3 gap-2 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5 text-center">
+              <div>
+                <div class="text-[10px] text-zinc-400">Sat Fat</div>
+                <div class="text-xs font-extrabold text-white mt-0.5">${sum.sat_fat}g</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-zinc-400">Trans Fat</div>
+                <div class="text-xs font-extrabold ${sum.trans_fat > 0 ? 'text-rose-400' : 'text-white'} mt-0.5">${sum.trans_fat}g</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-zinc-400">Unsat Fat</div>
+                <div class="text-xs font-extrabold text-teal-400 mt-0.5">${sum.unsat_fat}g</div>
+              </div>
+            </div>
+
+            <!-- 5 Priority Clinical Micronutrients -->
+            <div class="grid grid-cols-5 gap-1.5 text-center">
+              <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl py-2 px-1">
+                <div class="text-[10px] text-zinc-400">Sodium</div>
+                <div class="text-xs font-extrabold text-white mt-0.5">${sum.sodium}</div>
+                <div class="text-[9px] text-zinc-500">mg</div>
+              </div>
+              <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl py-2 px-1">
+                <div class="text-[10px] text-zinc-400">Potass.</div>
+                <div class="text-xs font-extrabold text-sky-400 mt-0.5">${sum.potassium}</div>
+                <div class="text-[9px] text-zinc-500">mg</div>
+              </div>
+              <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl py-2 px-1">
+                <div class="text-[10px] text-zinc-400">Calcium</div>
+                <div class="text-xs font-extrabold text-white mt-0.5">${sum.calcium}</div>
+                <div class="text-[9px] text-zinc-500">mg</div>
+              </div>
+              <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl py-2 px-1">
+                <div class="text-[10px] text-zinc-400">Vit D</div>
+                <div class="text-xs font-extrabold text-amber-400 mt-0.5">${sum.vitamin_d}</div>
+                <div class="text-[9px] text-zinc-500">mcg</div>
+              </div>
+              <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl py-2 px-1">
+                <div class="text-[10px] text-zinc-400">Iron</div>
+                <div class="text-xs font-extrabold text-rose-400 mt-0.5">${sum.iron}</div>
+                <div class="text-[9px] text-zinc-500">mg</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Hydration Station -->
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-white">Hydration</h3>
+                <p class="text-xs text-zinc-400"><strong class="text-indigo-400">${sum.water_oz} oz</strong> / ${state.settings.waterGoalOz} oz goal</p>
+              </div>
+              ${sum.water_oz > 0 ? `
+                <button onclick="undoLastWater()" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-rose-400">
+                  Undo Last
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="logWater(8)" class="py-2.5 rounded-2xl bg-indigo-500/15 hover:bg-indigo-500/25 active:scale-95 transition border border-indigo-500/30 text-indigo-300 font-bold text-xs">
+                +8 oz
+              </button>
+              <button onclick="logWater(16)" class="py-2.5 rounded-2xl bg-indigo-500/20 hover:bg-indigo-500/30 active:scale-95 transition border border-indigo-500/40 text-indigo-200 font-bold text-xs">
+                +16 oz
+              </button>
+              <button onclick="logWater(32)" class="py-2.5 rounded-2xl bg-indigo-500/25 hover:bg-indigo-500/35 active:scale-95 transition border border-indigo-500/50 text-white font-bold text-xs">
+                +32 oz
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Jump & Apple Health Sync Card -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="switchTab('meals')" class="bg-[#141419] hover:bg-zinc-900 border border-zinc-800 rounded-3xl p-3.5 text-left">
+              <div class="text-xs font-extrabold text-emerald-400">AI Meal Camera</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">Scan plate & 15 nutrients</div>
+            </button>
+            <button onclick="switchTab('lift')" class="bg-[#141419] hover:bg-zinc-900 border border-zinc-800 rounded-3xl p-3.5 text-left">
+              <div class="text-xs font-extrabold text-amber-400">${todayWorkouts.length > 0 ? 'Workout Logged ✓' : 'Start Workout'}</div>
+              <div class="text-[11px] text-zinc-400 mt-0.5">${todayWorkouts.length > 0 ? escapeHtml(todayWorkouts[0].name) : 'Push, Pull, Legs, Abs & Custom'}</div>
+            </button>
+          </div>
+
+          <div class="bg-gradient-to-r from-rose-950/40 to-[#141419] border border-rose-500/25 rounded-3xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <h4 class="text-xs font-extrabold text-white">Apple Health Shortcut Sync</h4>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Copies today's JSON & runs <span class="text-rose-300 font-semibold">SyncChuzzFitness</span>.</p>
+            </div>
+            <button onclick="triggerAppleHealthSync()" class="shrink-0 px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 active:scale-95 transition text-white font-bold text-xs">
+              Sync Now
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 2: LIFT (TEMPLATES, ABS & CORE, CUSTOM EXERCISE BUILDER & LOGGER) ---
+    function renderLiftView() {
+      const muscleTabs = ['All', 'Abs / Core', 'Custom', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Cardio'];
+      const allExercises = [
+        ...state.customExercises.map((c) => ({ ...c, isCustom: true })),
+        ...BUILT_IN_EXERCISES.map((b) => ({ ...b, isCustom: false }))
+      ];
+      const filteredExercises =
+        state.liftMuscleFilter === 'All'
+          ? allExercises
+          : state.liftMuscleFilter === 'Custom'
+          ? allExercises.filter((ex) => ex.isCustom || ex.muscle === 'Custom')
+          : allExercises.filter((ex) => ex.muscle === state.liftMuscleFilter);
+
+      if (state.activeWorkout) {
+        return `
+          <div class="space-y-4 tab-animate">
+            <!-- Active Session Header -->
+            <div class="bg-gradient-to-r from-amber-500/15 to-[#141419] border border-amber-500/30 rounded-3xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex-1 min-w-0">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Active Workout</span>
+                  <input type="text" value="${escapeHtml(state.activeWorkout.name)}" onchange="state.activeWorkout.name = this.value"
+                    class="w-full bg-transparent text-base font-extrabold text-white focus:outline-none border-b border-transparent focus:border-amber-400" />
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button onclick="state.activeWorkout = null; stopRestTimer(); renderApp()" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-semibold text-zinc-300">
+                    Cancel
+                  </button>
+                  <button onclick="finishWorkoutSession()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-zinc-950 font-extrabold text-xs">
+                    Finish
+                  </button>
+                </div>
+              </div>
+
+              <!-- Rest Timer & Duration Input -->
+              <div class="pt-2.5 border-t border-zinc-800 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] text-zinc-400">Rest:</span>
+                  <span id="rest-timer-badge" class="text-xs font-extrabold font-mono ${state.restTimerSeconds > 0 ? 'text-amber-400' : 'text-zinc-500'}">
+                    ${formatClock(state.restTimerSeconds)}
+                  </span>
+                  <button onclick="startRestTimer(60)" class="px-2 py-1 rounded-lg bg-zinc-800 text-[10px] font-bold text-zinc-200">60s</button>
+                  <button onclick="startRestTimer(90)" class="px-2 py-1 rounded-lg bg-zinc-800 text-[10px] font-bold text-zinc-200">90s</button>
+                  ${state.restTimerSeconds > 0 ? `<button onclick="stopRestTimer()" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-[10px] font-bold">Stop</button>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] text-zinc-400">Min:</span>
+                  <input id="active-workout-min" type="number" placeholder="Auto" class="w-14 bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-xs text-white text-center" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Exercises -->
+            ${state.activeWorkout.exercises.length === 0 ? `
+              <div class="bg-[#141419] border border-dashed border-zinc-700 rounded-3xl p-5 text-center text-xs text-zinc-400">
+                Blank custom session started! Add any exercise using the quick-add box below.
+              </div>
+            ` : state.activeWorkout.exercises.map((ex, exIdx) => {
+              const isBodyweight = ex.trackingType === 'Bodyweight Reps';
+              const isTimed = ex.trackingType === 'Timed / Seconds';
+              return `
+                <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <h3 class="text-sm font-bold text-white truncate">${escapeHtml(ex.name)}</h3>
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 shrink-0">${escapeHtml(ex.muscle)}</span>
+                    </div>
+                    <button onclick="removeActiveExercise(${exIdx})" class="text-xs text-zinc-500 hover:text-rose-400 shrink-0">Remove</button>
+                  </div>
+
+                  <div class="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase text-zinc-500 px-1">
+                    <div class="col-span-2">Set</div>
+                    <div class="col-span-4 text-center">${isBodyweight ? 'Mode' : isTimed ? 'Load (lbs)' : 'Weight (lbs)'}</div>
+                    <div class="col-span-4 text-center">${isTimed ? 'Seconds' : 'Reps'}</div>
+                    <div class="col-span-2 text-right">Done</div>
+                  </div>
+
+                  <div class="space-y-2">
+                    ${ex.sets.map((s, setIdx) => `
+                      <div class="grid grid-cols-12 gap-2 items-center ${s.done ? 'opacity-60' : ''}">
+                        <div class="col-span-2 text-xs font-bold text-zinc-400 pl-1">#${setIdx + 1}</div>
+                        <div class="col-span-4">
+                          ${isBodyweight ? `
+                            <div class="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-1.5 text-center text-[11px] font-semibold text-zinc-400">BW</div>
+                          ` : `
+                            <input type="number" value="${s.weight}" onchange="updateSetVal(${exIdx}, ${setIdx}, 'weight', this.value)"
+                              class="w-full bg-zinc-900 border border-zinc-700 rounded-xl py-1.5 text-center text-xs font-bold text-white" />
+                          `}
+                        </div>
+                        <div class="col-span-4">
+                          <input type="number" value="${s.reps}" onchange="updateSetVal(${exIdx}, ${setIdx}, 'reps', this.value)"
+                            class="w-full bg-zinc-900 border border-zinc-700 rounded-xl py-1.5 text-center text-xs font-bold text-white" />
+                        </div>
+                        <div class="col-span-2 flex justify-end">
+                          <button onclick="toggleSetComplete(${exIdx}, ${setIdx})" class="w-8 h-8 rounded-xl flex items-center justify-center transition ${
+                            s.done ? 'bg-emerald-500 text-zinc-950 font-extrabold' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'
+                          }">
+                            ✓
+                          </button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  <button onclick="addSetToExercise(${exIdx})" class="w-full py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-zinc-300">
+                    + Add Set
+                  </button>
+                </div>
+              `;
+            }).join('')}
+
+            <!-- Quick Add Exercise to Active Workout -->
+            <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-2.5">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Quick Add Exercise</div>
+              <input id="quick-ex-name" type="text" placeholder="Exercise name (e.g., Dragon Flags, Cable Flyes)"
+                class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+              <div class="grid grid-cols-2 gap-2">
+                <select id="quick-ex-muscle" class="bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-200">
+                  <option value="Abs / Core">Abs / Core</option>
+                  <option value="Custom">Custom</option>
+                  <option value="Chest">Chest</option>
+                  <option value="Back">Back</option>
+                  <option value="Legs">Legs</option>
+                  <option value="Shoulders">Shoulders</option>
+                  <option value="Arms">Arms</option>
+                  <option value="Cardio">Cardio</option>
+                </select>
+                <select id="quick-ex-tracking" class="bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-200">
+                  <option value="Weight & Reps">Weight & Reps</option>
+                  <option value="Bodyweight Reps">Bodyweight Reps</option>
+                  <option value="Timed / Seconds">Timed / Seconds</option>
+                </select>
+              </div>
+              <button onclick="quickAddExerciseToActive()" class="w-full py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/30 text-emerald-300 font-bold text-xs">
+                + Add to Active Session
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4 tab-animate">
+          <!-- Workout Templates -->
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Workout Templates</h2>
+              <p class="text-xs text-zinc-400">Launch Push, Pull, Legs, Abs & Core, or a blank Custom Workout</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              ${Object.keys(WORKOUT_TEMPLATES).map((tpl) => {
+                const isAbs = tpl === 'Abs & Core';
+                const isCustom = tpl === 'Custom Workout';
+                return `
+                  <button onclick="startWorkoutSession('${tpl}')" class="p-3.5 rounded-2xl border text-left transition active:scale-98 flex items-center justify-between ${
+                    isAbs
+                      ? 'bg-emerald-950/40 hover:bg-emerald-900/50 border-emerald-500/35'
+                      : isCustom
+                      ? 'col-span-2 bg-amber-950/30 hover:bg-amber-900/40 border-amber-500/30'
+                      : 'bg-zinc-900/90 hover:bg-zinc-800 border-zinc-800'
+                  }">
+                    <div>
+                      <div class="text-sm font-bold text-white">${tpl}</div>
+                      <div class="text-[11px] ${isAbs ? 'text-emerald-400' : isCustom ? 'text-amber-300' : 'text-zinc-400'}">
+                        ${isCustom ? 'Start blank session & add any exercises' : WORKOUT_TEMPLATES[tpl].length + ' exercises'}
+                      </div>
+                    </div>
+                    <span class="text-xs font-extrabold ${isCustom ? 'text-amber-400' : 'text-emerald-400'}">Start →</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Custom Exercise Builder Card -->
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Custom Exercise Builder</h3>
+              <p class="text-[11px] text-zinc-400">Save custom movements permanently to your local IndexedDB library</p>
+            </div>
+
+            <input id="custom-ex-name" type="text" placeholder="Exercise name (e.g., Reverse Crunches, Landmine Press)"
+              class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500" />
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Muscle Group</label>
+                <select id="custom-ex-muscle" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs font-semibold text-white">
+                  <option value="Abs / Core">Abs / Core</option>
+                  <option value="Custom">Custom</option>
+                  <option value="Chest">Chest</option>
+                  <option value="Back">Back</option>
+                  <option value="Legs">Legs</option>
+                  <option value="Shoulders">Shoulders</option>
+                  <option value="Arms">Arms</option>
+                  <option value="Cardio">Cardio</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Tracking Type</label>
+                <select id="custom-ex-tracking" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2.5 py-2 text-xs font-semibold text-white">
+                  <option value="Weight & Reps">Weight & Reps</option>
+                  <option value="Bodyweight Reps">Bodyweight Reps</option>
+                  <option value="Timed / Seconds">Timed / Seconds</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Default Weight (lbs)</label>
+                <input id="custom-ex-weight" type="number" placeholder="0" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Default Reps / Sec</label>
+                <input id="custom-ex-reps" type="number" placeholder="12" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="saveCustomExercise(false)" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs">
+                Save to Library
+              </button>
+              <button onclick="saveCustomExercise(true)" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-extrabold text-xs">
+                Save & Log Now
+              </button>
+            </div>
+          </div>
+
+          <!-- Filterable Exercise Library -->
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-white">Exercise Library (${filteredExercises.length})</h3>
+              <span class="text-[11px] text-zinc-400">Filter by muscle</span>
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+              ${muscleTabs.map((m) => {
+                const active = state.liftMuscleFilter === m;
+                return `
+                  <button onclick="state.liftMuscleFilter = '${m}'; renderApp()" class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 transition ${
+                    active ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+                  }">
+                    ${m}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="space-y-2 max-h-72 overflow-y-auto">
+              ${filteredExercises.length === 0 ? `
+                <div class="text-center py-4 text-xs text-zinc-500">No exercises in this filter yet. Create one above!</div>
+              ` : filteredExercises.map((ex) => `
+                <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-bold text-white truncate">${escapeHtml(ex.name)}</span>
+                      <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-800 text-emerald-400 shrink-0">${escapeHtml(ex.muscle)}</span>
+                      ${ex.isCustom ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 shrink-0">Custom</span>` : ''}
+                    </div>
+                    <div class="text-[10px] text-zinc-400 mt-0.5">${escapeHtml(ex.trackingType)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    ${ex.isCustom ? `
+                      <button onclick="deleteCustomExercise('${ex.id}')" class="px-2 py-1 text-[11px] text-zinc-500 hover:text-rose-400">Del</button>
+                    ` : ''}
+                    <button onclick="addLibraryExerciseToWorkout('${escapeHtml(ex.name)}', '${escapeHtml(ex.muscle)}', '${escapeHtml(ex.trackingType)}', ${Number(ex.defaultWeight) || 0}, ${Number(ex.defaultReps) || 10})"
+                      class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 font-bold text-xs">
+                      + Log
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Workout History -->
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1">Workout History (${state.workouts.length})</h3>
+            ${state.workouts.length === 0 ? `
+              <div class="bg-[#141419] border border-zinc-800/80 rounded-3xl p-5 text-center text-xs text-zinc-500">
+                No workouts logged yet. Pick any template or exercise above to start.
+              </div>
+            ` : state.workouts.map((w) => `
+              <div class="bg-[#141419] border border-zinc-800/90 rounded-2xl p-3.5 flex items-center justify-between">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-white">${escapeHtml(w.name)}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">${formatDisplayDate(w.timestamp)}</span>
+                  </div>
+                  <div class="text-xs text-zinc-400 mt-1">
+                    ${w.completedSets} sets • <strong class="text-emerald-400">${Number(w.totalVolume).toLocaleString()} lbs</strong> • ${w.durationMin} min
+                  </div>
+                </div>
+                <button onclick="deleteWorkout('${w.id}')" class="text-xs text-zinc-500 hover:text-rose-400 px-2 py-1">Delete</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 3: MEALS (AI CAMERA SCANNER + ALL 15 CLINICAL NUTRIENTS) ---
+    function renderMealsView() {
+      const todayKey = getTodayKey();
+      const todayMeals = state.meals.filter((m) => m.dateKey === todayKey);
+
+      return `
+        <div class="space-y-4 tab-animate">
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-extrabold text-white">AI Meal & Nutrient Scanner</h2>
+                <p class="text-xs text-zinc-400">Analyzes all 15 clinical macros, fats, sugars & micros</p>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-1 rounded-lg ${state.geminiApiKey ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">
+                ${state.geminiApiKey ? 'Gemini Ready' : 'Key Needed'}
+              </span>
+            </div>
+
+            <!-- Camera Capture / Upload -->
+            <label class="block w-full cursor-pointer">
+              <input type="file" accept="image/*" capture="environment" onchange="handleMealPhotoChange(event)" class="hidden" />
+              ${state.pendingMealImage ? `
+                <div class="relative rounded-2xl overflow-hidden border border-zinc-700 bg-black">
+                  <img src="${state.pendingMealImage}" alt="Meal Preview" class="w-full h-48 object-cover" />
+                  <span class="absolute bottom-2 right-2 bg-black/80 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg">Tap to retake</span>
+                </div>
+              ` : `
+                <div class="border-2 border-dashed border-zinc-700 hover:border-emerald-500/60 transition rounded-2xl py-6 px-4 flex flex-col items-center justify-center text-center bg-zinc-900/40">
+                  <span class="text-sm font-bold text-white">Take Meal Photo or Choose Image</span>
+                  <span class="text-xs text-zinc-400 mt-1">Compressed on-device before Gemini 2.5 Flash scan</span>
+                </div>
+              `}
+            </label>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="analyzeMealWithGemini()" ${state.analyzingMeal ? 'disabled' : ''} class="col-span-2 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-zinc-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20">
+                ${state.analyzingMeal ? 'Scanning 15 Clinical Nutrients...' : 'Analyze Photo with Gemini AI'}
+              </button>
+              <button onclick="openManualMealForm()" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs">
+                + Manual Entry
+              </button>
+              <button onclick="loadSampleMealScan()" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-emerald-400 font-bold text-xs">
+                Load Sample Scan
+              </button>
+            </div>
+
+            <!-- 15-Nutrient Review / Manual Entry Form -->
+            ${state.pendingMealDraft ? `
+              <div class="mt-3 pt-3 border-t border-zinc-800 space-y-3 bg-zinc-900/80 p-3.5 rounded-2xl">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Review & Edit All 15 Nutrients</span>
+                  <button onclick="state.pendingMealDraft = null; renderApp()" class="text-xs text-zinc-400 hover:text-white">Cancel</button>
+                </div>
+
+                <div>
+                  <label class="block text-[10px] text-zinc-400 mb-1">Meal Name</label>
+                  <input id="meal-draft-name" type="text" value="${escapeHtml(state.pendingMealDraft.meal_name)}" placeholder="e.g., Grilled Chicken & Rice"
+                    class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs font-semibold text-white" />
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                  ${NUTRIENT_FIELDS.map((f) => `
+                    <div>
+                      <label class="block text-[10px] text-zinc-400 truncate mb-0.5">${f.label} (${f.unit})</label>
+                      <input id="meal-draft-${f.key}" type="number" step="0.1" value="${state.pendingMealDraft[f.key] ?? 0}"
+                        class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-2 py-1.5 text-xs font-bold text-white text-center" />
+                    </div>
+                  `).join('')}
+                </div>
+
+                <button onclick="saveMealEntry()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-extrabold text-xs">
+                  Save Meal to On-Device Log
+                </button>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Today's Logged Meals with Expandable Breakdown Drawer -->
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1">Today's Meals (${todayMeals.length})</h3>
+            ${todayMeals.length === 0 ? `
+              <div class="bg-[#141419] border border-zinc-800/80 rounded-3xl p-5 text-center text-xs text-zinc-500">
+                No meals logged today. Scan a plate or tap "Load Sample Scan" above.
+              </div>
+            ` : todayMeals.map((m) => {
+              const expanded = Boolean(state.expandedMealIds[m.id]);
+              return `
+                <div class="bg-[#141419] border border-zinc-800/90 rounded-2xl p-3.5 space-y-2.5">
+                  <div class="flex items-start justify-between gap-2.5">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      ${m.photo ? `<img src="${m.photo}" class="w-12 h-12 rounded-xl object-cover border border-zinc-700 shrink-0" />` : ''}
+                      <div class="min-w-0">
+                        <h4 class="text-sm font-bold text-white truncate">${escapeHtml(m.meal_name)}</h4>
+                        <p class="text-xs text-zinc-400 mt-0.5">
+                          <strong class="text-emerald-400">${m.calories} kcal</strong> • ${m.protein}g P • ${m.carbs}g C • ${m.total_fat}g F
+                        </p>
+                      </div>
+                    </div>
+                    <button onclick="deleteMeal('${m.id}')" class="text-xs text-zinc-500 hover:text-rose-400 shrink-0">Delete</button>
+                  </div>
+
+                  <button onclick="toggleMealBreakdown('${m.id}')" class="w-full py-1.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-semibold text-zinc-300 flex items-center justify-between">
+                    <span>View Full Nutrient Breakdown</span>
+                    <span>${expanded ? '▲' : '▼'}</span>
+                  </button>
+
+                  ${expanded ? `
+                    <div class="bg-zinc-950/90 border border-zinc-800 rounded-xl p-3 space-y-2 text-[11px]">
+                      <div class="grid grid-cols-3 gap-2 text-center border-b border-zinc-800 pb-2">
+                        <div><span class="text-zinc-500 block">Fiber</span><strong class="text-emerald-400">${m.fiber}g</strong></div>
+                        <div><span class="text-zinc-500 block">Tot Sugars</span><strong class="text-white">${m.total_sugars}g</strong></div>
+                        <div><span class="text-zinc-500 block">Added Sugar</span><strong class="text-amber-300">${m.added_sugars}g</strong></div>
+                      </div>
+                      <div class="grid grid-cols-3 gap-2 text-center border-b border-zinc-800 pb-2">
+                        <div><span class="text-zinc-500 block">Sat Fat</span><strong class="text-white">${m.sat_fat}g</strong></div>
+                        <div><span class="text-zinc-500 block">Trans Fat</span><strong class="text-rose-400">${m.trans_fat}g</strong></div>
+                        <div><span class="text-zinc-500 block">Unsat Fat</span><strong class="text-teal-400">${m.unsat_fat}g</strong></div>
+                      </div>
+                      <div class="grid grid-cols-5 gap-1 text-center pt-0.5">
+                        <div><span class="text-zinc-500 block text-[9px]">Sodium</span><strong class="text-white">${m.sodium}mg</strong></div>
+                        <div><span class="text-zinc-500 block text-[9px]">Potass.</span><strong class="text-sky-400">${m.potassium}mg</strong></div>
+                        <div><span class="text-zinc-500 block text-[9px]">Calcium</span><strong class="text-white">${m.calcium}mg</strong></div>
+                        <div><span class="text-zinc-500 block text-[9px]">Vit D</span><strong class="text-amber-400">${m.vitamin_d}mcg</strong></div>
+                        <div><span class="text-zinc-500 block text-[9px]">Iron</span><strong class="text-rose-400">${m.iron}mg</strong></div>
+                      </div>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 4: BODY (WEIGHT LOGGER, SVG TREND CHART & PRIVATE PHOTO VAULT) ---
+    function renderWeightTrendSvg() {
+      const chrono = [...state.body].reverse();
+      if (chrono.length < 2) {
+        return `<div class="h-24 flex items-center justify-center text-xs text-zinc-500 bg-zinc-900/60 rounded-2xl border border-zinc-800">Log at least 2 weigh-ins to see your weight trend chart</div>`;
+      }
+      const weights = chrono.map((b) => b.weight);
+      const minW = Math.min(...weights) - 1;
+      const maxW = Math.max(...weights) + 1;
+      const range = Math.max(1, maxW - minW);
+      const width = 320;
+      const height = 100;
+      const pad = 14;
+
+      const pts = chrono.map((entry, idx) => {
+        const x = pad + (idx / (chrono.length - 1)) * (width - pad * 2);
+        const y = height - pad - ((entry.weight - minW) / range) * (height - pad * 2);
+        return { x, y };
+      });
+      const dPath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+
+      return `
+        <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3">
+          <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+            <span>Start: <strong class="text-white">${chrono[0].weight} lbs</strong></span>
+            <span>Latest: <strong class="text-emerald-400">${chrono[chrono.length - 1].weight} lbs</strong></span>
+          </div>
+          <svg viewBox="0 0 ${width} ${height}" class="w-full h-24 overflow-visible">
+            <path d="${dPath}" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+            ${pts.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="4" fill="#09090b" stroke="#10b981" stroke-width="2.5" />`).join('')}
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderBodyView() {
+      const photoEntries = state.body.filter((b) => b.photo);
+      const photoA = photoEntries.find((p) => p.id === state.comparePhotoA) || photoEntries[photoEntries.length - 1];
+      const photoB = photoEntries.find((p) => p.id === state.comparePhotoB) || photoEntries[0];
+
+      return `
+        <div class="space-y-4 tab-animate">
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-extrabold text-white">Weight & Progress Photo Vault</h2>
+                <p class="text-xs text-zinc-400">Private photos compressed & stored strictly on-device</p>
+              </div>
+              <span class="text-xs font-bold text-emerald-400">Goal: ${state.settings.targetWeightLbs} lbs</span>
+            </div>
+
+            ${renderWeightTrendSvg()}
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Weight (lbs)</label>
+                <input id="body-weight-val" type="number" step="0.1" placeholder="180.5"
+                  class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-sm font-bold text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Pose / Angle</label>
+                <select id="body-angle-val" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2.5 text-xs font-semibold text-white">
+                  <option value="Front">Front Pose</option>
+                  <option value="Side">Side Profile</option>
+                  <option value="Back">Back Pose</option>
+                </select>
+              </div>
+            </div>
+
+            <input id="body-note-val" type="text" placeholder="Optional note (e.g., Morning fasted)"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white" />
+
+            <div class="flex items-center gap-2">
+              <label class="flex-1 cursor-pointer py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-zinc-200 text-center">
+                <input type="file" accept="image/*" onchange="handleBodyPhotoChange(event)" class="hidden" />
+                <span>${state.pendingBodyPhoto ? 'Progress Photo Ready ✓' : '+ Attach Progress Photo'}</span>
+              </label>
+              <button onclick="saveBodyEntry()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-extrabold text-xs">
+                Save
+              </button>
+            </div>
+
+            ${state.pendingBodyPhoto ? `
+              <div class="relative w-20 h-24 rounded-xl overflow-hidden border border-emerald-500/40">
+                <img src="${state.pendingBodyPhoto}" class="w-full h-full object-cover" />
+                <button onclick="state.pendingBodyPhoto = null; renderApp()" class="absolute top-1 right-1 bg-black/80 text-white text-[10px] px-1.5 rounded">✕</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Side-by-Side Comparison -->
+          ${photoEntries.length >= 2 && photoA && photoB ? `
+            <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-white">Side-by-Side Compare</h3>
+                <span class="text-xs font-extrabold ${(photoB.weight - photoA.weight) <= 0 ? 'text-emerald-400' : 'text-amber-400'}">
+                  ${(photoB.weight - photoA.weight) > 0 ? '+' : ''}${(photoB.weight - photoA.weight).toFixed(1)} lbs
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="space-y-1.5">
+                  <select onchange="state.comparePhotoA = this.value; renderApp()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-[11px] text-zinc-200">
+                    ${photoEntries.map((p) => `<option value="${p.id}" ${p.id === photoA.id ? 'selected' : ''}>${formatDisplayDate(p.timestamp)} (${p.weight} lbs)</option>`).join('')}
+                  </select>
+                  <div class="aspect-[3/4] rounded-2xl overflow-hidden bg-black border border-zinc-800 relative">
+                    <img src="${photoA.photo}" class="w-full h-full object-cover" />
+                    <span class="absolute bottom-2 left-2 bg-black/80 px-2 py-0.5 rounded text-[10px] font-bold text-white">${photoA.weight} lbs</span>
+                  </div>
+                </div>
+                <div class="space-y-1.5">
+                  <select onchange="state.comparePhotoB = this.value; renderApp()" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-[11px] text-zinc-200">
+                    ${photoEntries.map((p) => `<option value="${p.id}" ${p.id === photoB.id ? 'selected' : ''}>${formatDisplayDate(p.timestamp)} (${p.weight} lbs)</option>`).join('')}
+                  </select>
+                  <div class="aspect-[3/4] rounded-2xl overflow-hidden bg-black border border-zinc-800 relative">
+                    <img src="${photoB.photo}" class="w-full h-full object-cover" />
+                    <span class="absolute bottom-2 left-2 bg-black/80 px-2 py-0.5 rounded text-[10px] font-bold text-emerald-400">${photoB.weight} lbs</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Weigh-in History -->
+          <div class="space-y-2.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1">Weigh-In History (${state.body.length})</h3>
+            ${state.body.length === 0 ? `
+              <div class="bg-[#141419] border border-zinc-800/80 rounded-3xl p-5 text-center text-xs text-zinc-500">
+                No weigh-ins recorded yet.
+              </div>
+            ` : state.body.map((entry) => `
+              <div class="bg-[#141419] border border-zinc-800/90 rounded-2xl p-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  ${entry.photo ? `<img src="${entry.photo}" class="w-12 h-14 rounded-xl object-cover border border-zinc-700 shrink-0" />` : ''}
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-extrabold text-white">${entry.weight} lbs</span>
+                      <span class="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">${formatDisplayDate(entry.timestamp)}</span>
+                    </div>
+                    <p class="text-xs text-zinc-400 mt-0.5">${escapeHtml(entry.angle)} ${entry.note ? '• ' + escapeHtml(entry.note) : ''}</p>
+                  </div>
+                </div>
+                <button onclick="deleteBodyEntry('${entry.id}')" class="text-xs text-zinc-500 hover:text-rose-400 px-2 py-1">Delete</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- VIEW 5: VAULT (GEMINI API KEY, APPLE HEALTH GUIDE & JSON BACKUP) ---
+    function updateGoalSetting(key, val) {
+      state.settings[key] = Number(val) || DEFAULT_SETTINGS[key];
+      saveSettings();
+      showToast('Target updated');
+    }
+
+    function renderVaultView() {
+      const totalRecords = state.workouts.length + state.meals.length + state.water.length + state.body.length + state.customExercises.length;
+
+      return `
+        <div class="space-y-4 tab-animate">
+          <!-- Gemini API Key -->
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold text-white">Gemini AI Meal Scanner Key</h2>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[11px] font-bold text-emerald-400 underline">Get Free Key ↗</a>
+            </div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">
+              Stored strictly in your browser's <code class="text-zinc-200">localStorage</code>. Never sent to any third-party server.
+            </p>
+            <div class="flex gap-2">
+              <input id="vault-gemini-input" type="password" value="${escapeHtml(state.geminiApiKey)}" placeholder="Paste AIzaSy... key"
+                class="flex-1 bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <button onclick="saveGeminiKey(document.getElementById('vault-gemini-input').value)" class="px-4 py-2 rounded-xl bg-emerald-500 text-zinc-950 font-extrabold text-xs">
+                Save
+              </button>
+            </div>
+          </div>
+
+          <!-- 3-Step Apple Health Shortcut Guide -->
+          <div class="bg-[#141419] border border-rose-500/25 rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-white">3-Step Apple Health Sync Setup</h3>
+              <button onclick="triggerAppleHealthSync()" class="px-3 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-[11px] font-bold">Test Sync</button>
+            </div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">
+              Tapping <strong>Sync</strong> copies today's nutrient JSON packet to your clipboard and opens the <strong class="text-white">SyncChuzzFitness</strong> shortcut:
+            </p>
+            <ol class="text-[11px] text-zinc-300 space-y-1.5 list-decimal list-inside bg-zinc-950 border border-zinc-800 rounded-2xl p-3">
+              <li>Open iOS <strong>Shortcuts</strong> → tap <strong>+</strong> → name it <strong class="text-white">SyncChuzzFitness</strong>.</li>
+              <li>Add action <strong>Get Clipboard</strong>, then add <strong>Get Dictionary from Input</strong>.</li>
+              <li>Add <strong>Log Health Sample</strong> actions, select <strong>Dictionary</strong> as the value, and type the exact key name below:</li>
+            </ol>
+            <div class="bg-zinc-950 border border-zinc-800 rounded-2xl p-2.5 text-[10px] font-mono text-zinc-400 leading-relaxed">
+              calories, protein, carbs, fiber, total_sugars, added_sugars, total_fat, sat_fat, trans_fat, unsat_fat, sodium, potassium, calcium, vitamin_d, iron, water_oz, weight_lbs, workout_min
+            </div>
+          </div>
+
+          <!-- Daily Targets -->
+          <div class="bg-[#141419] border border-zinc-800/90 rounded-3xl p-4 space-y-3">
+            <h3 class="text-sm font-extrabold text-white">Daily Targets</h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Calories (kcal)</label>
+                <input type="number" value="${state.settings.caloriesGoal}" onchange="updateGoalSetting('caloriesGoal', this.value)"
+                  class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-bold text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Protein (g)</label>
+                <input type="number" value="${state.settings.proteinGoal}" onchange="updateGoalSetting('proteinGoal', this.value)"
+                  class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-bold text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Carbs (g)</label>
+                <input type="number" value="${state.settings.carbsGoal}" onchange="updateGoalSetting('carbsGoal', this.value)"
+                  class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-bold text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Total Fat (g)</label>
+                <input type="number" value="${state.settings.fatGoal}" onchange="updateGoalSetting('fatGoal', this.value)"
+                  class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-bold text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Water Goal (oz)</label>
+                <input type="number" value="${state.settings.waterGoalOz}" onchange="updateGoalSetting('waterGoalOz', this.value)"
+                  class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-bold text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Target Weight (lbs)</label>
+                <input type="number" value="${state.settings.targetWeightLbs}" onchange="updateGoalSetting('targetWeightLbs', this.value)"
+                  class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs font-bold text-white" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Local Backup Export / Import -->
+          <div class="bg-[#141419] border border-emerald-500/25 rounded-3xl p-4 space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">On-Device Vault Backup</h3>
+              <p class="text-[11px] text-zinc-400">Zero external servers • ${totalRecords} local records stored</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="exportJsonBackup()" class="py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-emerald-400">
+                Export JSON
+              </button>
+              <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-bold text-sky-400 text-center">
+                <input type="file" accept="application/json" onchange="importJsonBackup(event)" class="hidden" />
+                <span>Import JSON</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Wipe Local Data -->
+          <div>
+            ${state.confirmWipe ? `
+              <div class="bg-rose-950/60 border border-rose-500/40 rounded-2xl p-3.5 space-y-2">
+                <p class="text-xs font-bold text-rose-200">Permanently delete all workouts, meals, photos, and settings on this device?</p>
+                <div class="flex gap-2">
+                  <button onclick="wipeAllLocalData()" class="flex-1 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs">Yes, Delete All</button>
+                  <button onclick="state.confirmWipe = false; renderApp()" class="flex-1 py-2 rounded-xl bg-zinc-800 text-zinc-200 font-semibold text-xs">Cancel</button>
+                </div>
+              </div>
+            ` : `
+              <button onclick="state.confirmWipe = true; renderApp()" class="w-full py-3 rounded-2xl bg-zinc-900 hover:bg-rose-950/40 border border-zinc-800 text-rose-400 font-bold text-xs">
+                Wipe All On-Device Data
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      const main = document.getElementById('main-content');
+      if (!main) return;
+
+      const headerDate = document.getElementById('header-date');
+      if (headerDate) {
+        headerDate.textContent = new Date().toLocaleDateString('en-US', {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric'
+        });
+      }
+
+      if (state.activeTab === 'dashboard') main.innerHTML = renderDashboardView();
+      else if (state.activeTab === 'lift') main.innerHTML = renderLiftView();
+      else if (state.activeTab === 'meals') main.innerHTML = renderMealsView();
+      else if (state.activeTab === 'body') main.innerHTML = renderBodyView();
+      else if (state.activeTab === 'vault') main.innerHTML = renderVaultView();
+    }
+
+    // =========================================================================
+    // 11. BOOTSTRAP ON WINDOW LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        loadSettings();
+        await openDatabase();
+        await refreshAllData();
+      } catch (err) {
+        console.error('Initialization error:', err);
+      }
+      renderApp();
+    });
+  </script>
+</body>
+</html>
